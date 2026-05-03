@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaMode</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Noto+Sans+Thai:wght@300;400;600&family=DM+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14; --surface: #161920; --surface2: #1e222d; --border: #2a2f3d;
+      --accent: #e8c87a; --accent2: #7ab8e8; --formal: #7ab8e8; --informal: #e87a9a;
+      --text: #e8e2d4; --muted: #7a8099; --radius: 16px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Noto Sans Thai', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events: none; z-index: 0; }
+    .orb { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; opacity: 0.22; }
+    .orb-1 { width: 500px; height: 500px; background: #7ab8e8; top: -150px; right: -100px; }
+    .orb-2 { width: 400px; height: 400px; background: #e8c87a; bottom: -100px; left: -100px; }
+    .container { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+    header { text-align: center; margin-bottom: 48px; animation: fadeDown 0.7s ease both; }
+    .logo { font-family: 'Playfair Display', serif; font-size: clamp(2.4rem,6vw,4rem); font-weight: 900; letter-spacing: -1px; background: linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .tagline { color: var(--muted); font-size: 0.9rem; margin-top: 6px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 20px; animation: fadeUp 0.6s ease both; }
+    .card-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .card-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .lang-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Noto Sans Thai', sans-serif; font-size: 0.88rem; padding: 10px 36px 10px 14px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8099' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; cursor: pointer; flex: 1; min-width: 140px; transition: border-color 0.2s; }
+    select:focus { outline: none; border-color: var(--accent); }
+    .swap-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; flex-shrink: 0; }
+    .swap-btn:hover { background: var(--border); color: var(--accent); transform: rotate(180deg); }
+    textarea { width: 100%; min-height: 130px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Noto Sans Thai', sans-serif; font-size: 1rem; line-height: 1.7; padding: 14px 16px; resize: vertical; transition: border-color 0.2s; }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); }
+    .char-count { text-align: right; font-size: 0.75rem; color: var(--muted); margin-top: 6px; font-family: 'DM Mono', monospace; }
+    .mode-section { margin-top: 18px; }
+    .mode-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 10px; }
+    .mode-toggle { display: flex; gap: 10px; }
+    .mode-btn { flex: 1; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'Noto Sans Thai', sans-serif; font-size: 0.88rem; cursor: pointer; transition: all 0.25s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .mode-btn.active-formal { background: rgba(122,184,232,0.12); border-color: var(--formal); color: var(--formal); }
+    .mode-btn.active-informal { background: rgba(232,122,154,0.12); border-color: var(--informal); color: var(--informal); }
+    .mode-btn:hover:not(.active-formal):not(.active-informal) { border-color: var(--muted); color: var(--text); }
+    .translate-btn { width: 100%; margin-top: 20px; padding: 15px; border-radius: 12px; border: none; font-family: 'Noto Sans Thai', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; letter-spacing: 0.04em; transition: all 0.25s; position: relative; overflow: hidden; }
+    .translate-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg,rgba(255,255,255,0.08),transparent); pointer-events: none; }
+    .translate-btn.formal-mode { background: linear-gradient(135deg,#2a5f8a,#3a80b8); color: #fff; box-shadow: 0 4px 20px rgba(122,184,232,0.25); }
+    .translate-btn.informal-mode { background: linear-gradient(135deg,#8a2a4a,#c04070); color: #fff; box-shadow: 0 4px 20px rgba(232,122,154,0.25); }
+    .translate-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+    .translate-btn:active { transform: translateY(0); }
+    .translate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; animation: fadeUp 0.5s ease both; display: none; }
+    .result-card.visible { display: block; }
+    .result-mode-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; padding: 4px 10px; border-radius: 20px; margin-bottom: 16px; }
+    .result-mode-tag.formal { background: rgba(122,184,232,0.15); color: var(--formal); border: 1px solid rgba(122,184,232,0.3); }
+    .result-mode-tag.informal { background: rgba(232,122,154,0.15); color: var(--informal); border: 1px solid rgba(232,122,154,0.3); }
+    .result-text { font-size: 1.1rem; line-height: 1.8; color: var(--text); white-space: pre-wrap; }
+    .result-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .action-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 0.8rem; font-family: 'Noto Sans Thai', sans-serif; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+    .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .loading { display: none; align-items: center; justify-content: center; gap: 10px; padding: 32px; color: var(--muted); font-size: 0.9rem; }
+    .loading.visible { display: flex; }
+    .dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: bounce 1.2s infinite; }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+    .error-msg { display: none; padding: 14px 18px; border-radius: 10px; background: rgba(232,100,100,0.1); border: 1px solid rgba(232,100,100,0.3); color: #e88080; font-size: 0.88rem; margin-top: 16px; }
+    .error-msg.visible { display: block; }
+    .history-section { margin-top: 40px; animation: fadeUp 0.6s ease 0.3s both; }
+    .history-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+    .history-title::after { content: ''; flex:1; height:1px; background: var(--border); }
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: border-color 0.2s; display: flex; align-items: flex-start; gap: 12px; }
+    .history-item:hover { border-color: var(--muted); }
+    .history-item-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .history-item-text { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .history-tag { font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+    .history-tag.formal { background: rgba(122,184,232,0.15); color: var(--formal); }
+    .history-tag.informal { background: rgba(232,122,154,0.15); color: var(--informal); }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:none} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(20px)}  to{opacity:1;transform:none} }
+    @keyframes bounce   { 0%,80%,100%{transform:scale(0.8);opacity:0.5} 40%{transform:scale(1.2);opacity:1} }
+    @media(max-width:500px){.mode-btn span.label{display:none}}
+  </style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="container">
+  <header>
+    <div class="logo">LinguaMode</div>
+    <div class="tagline">แปลภาษา · ทางการ &amp; ไม่เป็นทางการ · หลายภาษา</div>
+  </header>
+
+  <div class="card">
+    <div class="card-label">ข้อความที่ต้องการแปล</div>
+    <div class="lang-row">
+      <select id="sourceLang">
+        <option value="auto">🌐 ตรวจจับอัตโนมัติ</option>
+        <option value="th">🇹🇭 ภาษาไทย</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="pt">🇵🇹 Português</option>
+        <option value="ru">🇷🇺 Русский</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="hi">🇮🇳 हिन्दी</option>
+        <option value="vi">🇻🇳 Tiếng Việt</option>
+        <option value="id">🇮🇩 Bahasa Indonesia</option>
+        <option value="ms">🇲🇾 Bahasa Melayu</option>
+      </select>
+      <button class="swap-btn" id="swapBtn" title="สลับภาษา">⇄</button>
+      <select id="targetLang">
+        <option value="th">🇹🇭 ภาษาไทย</option>
+        <option value="en" selected>🇬🇧 English</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="pt">🇵🇹 Português</option>
+        <option value="ru">🇷🇺 Русский</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="hi">🇮🇳 हिन्दी</option>
+        <option value="vi">🇻🇳 Tiếng Việt</option>
+        <option value="id">🇮🇩 Bahasa Indonesia</option>
+        <option value="ms">🇲🇾 Bahasa Melayu</option>
+      </select>
+    </div>
+    <textarea id="inputText" placeholder="พิมพ์หรือวางข้อความที่ต้องการแปล... (Ctrl+Enter เพื่อแปล)" maxlength="2000"></textarea>
+    <div class="char-count"><span id="charCount">0</span> / 2000</div>
+    <div class="mode-section">
+      <div class="mode-label">เลือกรูปแบบการแปล</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active-formal" id="formalBtn" data-mode="formal">
+          <span>🎩</span><span class="label">ทางการ (Formal)</span>
+        </button>
+        <button class="mode-btn" id="informalBtn" data-mode="informal">
+          <span>😊</span><span class="label">ไม่เป็นทางการ (Casual)</span>
+        </button>
+      </div>
+    </div>
+    <button class="translate-btn formal-mode" id="translateBtn">✨ แปลภาษา</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="dots"><span></span><span></span><span></span></div>
+    กำลังแปล...
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="card-label">ผลลัพธ์การแปล</div>
+    <span class="result-mode-tag" id="resultModeTag"></span>
+    <div class="result-text" id="resultText"></div>
+    <div class="result-actions">
+      <button class="action-btn" id="copyBtn">📋 คัดลอก</button>
+      <button class="action-btn" id="switchModeBtn">🔄 เปลี่ยนโหมด</button>
+      <button class="action-btn" id="clearBtn">🗑 ล้าง</button>
+    </div>
+  </div>
+
+  <div class="history-section" id="historySection" style="display:none">
+    <div class="history-title">ประวัติการแปล</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<script>
+const LANG_NAMES = {
+  auto:'ตรวจจับอัตโนมัติ',th:'ไทย',en:'English',zh:'中文',ja:'日本語',ko:'한국어',
+  fr:'Français',de:'Deutsch',es:'Español',pt:'Português',ru:'Русский',
+  ar:'العربية',hi:'हिन्दी',vi:'Tiếng Việt',id:'Bahasa Indonesia',ms:'Bahasa Melayu'
+};
+
+let currentMode = 'formal';
+let history = [];
+
+const inputText   = document.getElementById('inputText');
+const charCount   = document.getElementById('charCount');
+const sourceLang  = document.getElementById('sourceLang');
+const targetLang  = document.getElementById('targetLang');
+const formalBtn   = document.getElementById('formalBtn');
+const informalBtn = document.getElementById('informalBtn');
+const translateBtn= document.getElementById('translateBtn');
+const loading     = document.getElementById('loading');
+const resultCard  = document.getElementById('resultCard');
+const resultText  = document.getElementById('resultText');
+const resultModeTag=document.getElementById('resultModeTag');
+const copyBtn     = document.getElementById('copyBtn');
+const switchModeBtn=document.getElementById('switchModeBtn');
+const clearBtn    = document.getElementById('clearBtn');
+const errorMsg    = document.getElementById('errorMsg');
+const swapBtn     = document.getElementById('swapBtn');
+const historySection=document.getElementById('historySection');
+const historyList = document.getElementById('historyList');
+
+inputText.addEventListener('input', () => { charCount.textContent = inputText.value.length; });
+
+function setMode(mode) {
+  currentMode = mode;
+  formalBtn.className = 'mode-btn' + (mode==='formal'?' active-formal':'');
+  informalBtn.className = 'mode-btn' + (mode==='informal'?' active-informal':'');
+  translateBtn.className = 'translate-btn ' + (mode==='formal'?'formal-mode':'informal-mode');
+}
+formalBtn.addEventListener('click', () => setMode('formal'));
+informalBtn.addEventListener('click', () => setMode('informal'));
+
+swapBtn.addEventListener('click', () => {
+  const sv = sourceLang.value === 'auto' ? targetLang.value : sourceLang.value;
+  const tv = targetLang.value;
+  for(let o of sourceLang.options) if(o.value===tv) o.selected=true;
+  for(let o of targetLang.options) if(o.value===sv) o.selected=true;
+  const cur = resultText.textContent.trim();
+  if(cur){ inputText.value=cur; charCount.textContent=cur.length; }
+});
+
+translateBtn.addEventListener('click', doTranslate);
+inputText.addEventListener('keydown', e => { if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) doTranslate(); });
+
+async function doTranslate() {
+  const text = inputText.value.trim();
+  if(!text){ showError('กรุณากรอกข้อความที่ต้องการแปล'); return; }
+  const src = sourceLang.value;
+  const tgt = targetLang.value;
+  if(src!=='auto'&&src===tgt){ showError('ภาษาต้นทางและปลายทางเหมือนกัน กรุณาเลือกใหม่'); return; }
+  const mode = currentMode;
+  hideError();
+  resultCard.classList.remove('visible');
+  loading.classList.add('visible');
+  translateBtn.disabled = true;
+  const srcLabel = src==='auto'?'ที่ตรวจพบ':LANG_NAMES[src];
+  const tgtLabel = LANG_NAMES[tgt];
+  const modeDesc = mode==='formal'
+    ? 'แบบทางการ (สุภาพ เป็นระเบียบ ถูกหลักไวยากรณ์ เหมาะกับธุรกิจ/การศึกษา/งานราชการ)'
+    : 'แบบไม่เป็นทางการ (เป็นกันเอง ใช้ในชีวิตประจำวัน ภาษาพูด คำย่อ เหมือนคุยกับเพื่อน)';
+  const prompt = `คุณเป็นนักแปลภาษามืออาชีพ
+แปลข้อความต่อไปนี้จากภาษา${srcLabel}เป็นภาษา${tgtLabel} ${modeDesc}
+
+กฎ:
+- ตอบเฉพาะข้อความที่แปลแล้วเท่านั้น ไม่ต้องมีคำอธิบายหรือหมายเหตุ
+- รักษาความหมายและอารมณ์ของต้นฉบับ
+- ถ้าเป็นทางการ: ใช้ภาษาที่สุภาพ เป็นทางการ ถูกหลักไวยากรณ์
+- ถ้าไม่เป็นทางการ: ใช้ภาษาพูด คำย่อ คำแสลงที่เหมาะสม เป็นธรรมชาติ
+
+ข้อความ:
+"""
+${text}
+"""`;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data = await resp.json();
+    if(!resp.ok) throw new Error(data.error?.message||'เกิดข้อผิดพลาดจาก API');
+    const translated = data.content.map(b=>b.text||'').join('').trim();
+    loading.classList.remove('visible');
+    showResult(translated,mode,srcLabel,tgtLabel,text);
+    addHistory(text,translated,mode,srcLabel,tgtLabel);
+  } catch(err){
+    loading.classList.remove('visible');
+    showError('เกิดข้อผิดพลาด: '+err.message);
+  } finally {
+    translateBtn.disabled = false;
+  }
+}
+
+function showResult(text,mode,src,tgt,original){
+  resultModeTag.className='result-mode-tag '+mode;
+  resultModeTag.innerHTML = mode==='formal'
+    ? '🎩 ทางการ &nbsp;·&nbsp; '+src+' → '+tgt
+    : '😊 ไม่เป็นทางการ &nbsp;·&nbsp; '+src+' → '+tgt;
+  resultText.textContent = text;
+  resultCard.classList.add('visible');
+  resultCard.scrollIntoView({behavior:'smooth',block:'nearest'});
+  switchModeBtn.textContent = mode==='formal'?'🔄 เปลี่ยนเป็น Casual':'🔄 เปลี่ยนเป็น Formal';
+  switchModeBtn.onclick = () => {
+    setMode(mode==='formal'?'informal':'formal');
+    doTranslate();
+  };
+}
+
+function addHistory(original,translated,mode,src,tgt){
+  history.unshift({original,translated,mode,src,tgt,time:new Date()});
+  if(history.length>10) history.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  if(history.length===0){historySection.style.display='none';return;}
+  historySection.style.display='block';
+  historyList.innerHTML='';
+  history.forEach(h=>{
+    const el=document.createElement('div');
+    el.className='history-item';
+    const time=h.time.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+    el.innerHTML=`<div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span class="history-tag ${h.mode}">${h.mode==='formal'?'🎩 ทางการ':'😊 Casual'}</span>
+        <span class="history-item-meta">${h.src} → ${h.tgt}</span>
+        <span class="history-item-meta" style="margin-left:auto">${time}</span>
+      </div>
+      <div class="history-item-text">${h.original}</div>
+      <div class="history-item-text" style="color:var(--muted)">${h.translated}</div>
+    </div>`;
+    el.addEventListener('click',()=>{
+      inputText.value=h.original;
+      charCount.textContent=h.original.length;
+      setMode(h.mode);
+      showResult(h.translated,h.mode,h.src,h.tgt,h.original);
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+    historyList.appendChild(el);
+  });
+}
+
+copyBtn.addEventListener('click',()=>{
+  const t=resultText.textContent;
+  if(!t)return;
+  navigator.clipboard.writeText(t).then(()=>{
+    copyBtn.textContent='✅ คัดลอกแล้ว!';
+    setTimeout(()=>{copyBtn.textContent='📋 คัดลอก';},1800);
+  });
+});
+
+clearBtn.addEventListener('click',()=>{
+  inputText.value=''; charCount.textContent='0';
+  resultCard.classList.remove('visible'); hideError();
+});
+
+function showError(msg){errorMsg.textContent=msg;errorMsg.classList.add('visible');}
+function hideError(){errorMsg.classList.remove('visible');}
+</script>
+</body>
+</html>
